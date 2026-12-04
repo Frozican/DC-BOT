@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <title>DC-BOT Dashboard</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./config.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="./"><span class="brand-mark">D</span><span>DC-BOT<small>CONTROL CENTER</small></span></a>
+      <div class="side-label">WORKSPACE</div>
+      <button class="nav-item active" data-view="overview"><span>◈</span> Overview</button>
+      <button class="nav-item" data-view="servers"><span>▦</span> My servers</button>
+      <div class="sidebar-bottom"><span class="status-dot"></span> Dashboard interface</div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><div class="eyebrow">DISCORD APPLICATION</div><h1 id="page-title">Overview</h1></div><div id="account-area"><button class="primary" id="login-button">Connect Discord</button></div></header>
+      <section id="notice" class="notice hidden"></section>
+      <section id="view-overview" class="view">
+        <div class="hero"><div><div class="eyebrow">YOUR SERVER, YOUR RULES</div><h2>One bot. Everything<br>under control.</h2><p>Manage moderation, welcome messages, AutoMod and server logs from one place.</p><button class="primary" id="hero-login">Connect with Discord</button></div><div class="hero-orb"><div class="orb-inner">D</div></div></div>
+        <div class="stats-grid"><article class="stat-card"><span>BOT STATUS</span><strong><i class="status-dot"></i> Ready to connect</strong><small>Live status appears after setup</small></article><article class="stat-card"><span>MANAGEMENT</span><strong>Server dashboard</strong><small>Only servers you can manage</small></article><article class="stat-card"><span>LANGUAGE</span><strong>English</strong><small>Commands and interface</small></article></div>
+        <div class="section-heading"><div><div class="eyebrow">GET STARTED</div><h3>Set up your workspace</h3></div></div>
+        <div class="steps"><div class="step"><b>01</b><div><strong>Connect Discord</strong><p>Sign in and authorize the dashboard to see your manageable servers.</p></div></div><div class="step"><b>02</b><div><strong>Invite DC-BOT</strong><p>Add the bot to your server with the required permissions.</p></div></div><div class="step"><b>03</b><div><strong>Configure modules</strong><p>Choose channels and switch features on or off.</p></div></div></div>
+      </section>
+      <section id="view-servers" class="view hidden">
+        <div class="section-heading"><div><div class="eyebrow">SERVER MANAGEMENT</div><h3>Your servers</h3><p class="muted">Choose a server where you have Manage Server or Administrator permissions and DC-BOT is installed.</p></div></div>
+        <div id="server-list" class="server-grid"><div class="empty">Connect Discord to load your servers.</div></div>
+        <div id="settings-panel" class="settings-panel hidden"></div>
+      </section>
+      <footer>DC-BOT <span>•</span> Built for your community</footer>
+    </main>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>
