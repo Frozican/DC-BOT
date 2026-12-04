@@ -1,48 +1,51 @@
-import fs from "node:fs";
-import path from "node:path";
+import { createClient } from "@supabase/supabase-js";
 
-const dataDir = path.resolve(process.env.DATA_DIR || "data");
-const configFile = path.join(dataDir, "guild-config.json");
-
-function ensureStore() {
-  fs.mkdirSync(dataDir, { recursive: true });
-  if (!fs.existsSync(configFile)) fs.writeFileSync(configFile, "{}\n", "utf8");
-}
-
-export function readAllConfigs() {
-  ensureStore();
-  try {
-    return JSON.parse(fs.readFileSync(configFile, "utf8"));
-  } catch (error) {
-    console.error("Could not read the configuration store:", error);
-    return {};
+let client;
+function getDatabase() {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error("Supabase is not configured. Set SUPABASE_URL and SUPABASE_SECRET_KEY in Pella.");
+  if (!client) {
+    client = createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
   }
+  return client;
 }
 
-export function getGuildConfig(guildId) {
-  const all = readAllConfigs();
-  return {
-    welcomeEnabled: false,
-    welcomeChannelId: "",
-    logChannelId: "",
-    automodEnabled: false,
-    blockedWords: [],
-    ...all[guildId]
-  };
+const defaults = {
+  welcomeEnabled: false,
+  welcomeChannelId: "",
+  logChannelId: "",
+  automodEnabled: false,
+  blockedWords: []
+};
+
+export async function getGuildConfig(guildId) {
+  const { data, error } = await getDatabase()
+    .from("guild_configs")
+    .select("config")
+    .eq("guild_id", guildId)
+    .maybeSingle();
+  if (error) throw new Error(`Supabase read failed: ${error.message}`);
+  return { ...defaults, ...(data?.config || {}) };
 }
 
-export function saveGuildConfig(guildId, config) {
-  const all = readAllConfigs();
-  all[guildId] = {
+export async function saveGuildConfig(guildId, config) {
+  const normalized = {
     welcomeEnabled: Boolean(config.welcomeEnabled),
-    welcomeChannelId: String(config.welcomeChannelId || ""),
-    logChannelId: String(config.logChannelId || ""),
+    welcomeChannelId: String(config.welcomeChannelId || "").trim(),
+    logChannelId: String(config.logChannelId || "").trim(),
     automodEnabled: Boolean(config.automodEnabled),
     blockedWords: Array.isArray(config.blockedWords)
-      ? config.blockedWords.map(word => String(word).trim().toLowerCase()).filter(Boolean).slice(0, 100)
+      ? [...new Set(config.blockedWords.map(word => String(word).trim().toLowerCase()).filter(Boolean))].slice(0, 100)
       : []
   };
-  ensureStore();
-  fs.writeFileSync(configFile, JSON.stringify(all, null, 2) + "\n", "utf8");
-  return all[guildId];
+  const { data, error } = await getDatabase()
+    .from("guild_configs")
+    .upsert({ guild_id: guildId, config: normalized, updated_at: new Date().toISOString() }, { onConflict: "guild_id" })
+    .select("config")
+    .single();
+  if (error) throw new Error(`Supabase write failed: ${error.message}`);
+  return { ...defaults, ...(data?.config || normalized) };
 }

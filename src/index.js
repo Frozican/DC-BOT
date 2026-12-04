@@ -14,7 +14,7 @@ const client = new Client({
 const recentMessages = new Map();
 
 async function sendLog(guild, embed) {
-  const config = getGuildConfig(guild.id);
+  const config = await getGuildConfig(guild.id);
   if (!config.logChannelId) return;
   const channel = await guild.channels.fetch(config.logChannelId).catch(() => null);
   if (channel?.isTextBased()) await channel.send({ embeds: [embed] }).catch(() => {});
@@ -25,14 +25,14 @@ client.once(Events.ClientReady, readyClient => {
   readyClient.user.setActivity("your server | /help");
 });
 client.on(Events.GuildMemberAdd, async member => {
-  const config = getGuildConfig(member.guild.id);
+  const config = await getGuildConfig(member.guild.id);
   if (!config.welcomeEnabled || !config.welcomeChannelId) return;
   const channel = await member.guild.channels.fetch(config.welcomeChannelId).catch(() => null);
   if (channel?.isTextBased()) await channel.send(`Welcome ${member} to **${member.guild.name}**! You are member #${member.guild.memberCount}.`).catch(() => {});
 });
 client.on(Events.MessageCreate, async message => {
   if (!message.guild || message.author.bot || !message.member) return;
-  const config = getGuildConfig(message.guild.id);
+  const config = await getGuildConfig(message.guild.id);
   if (config.automodEnabled && message.member.permissions.has(PermissionFlagsBits.ManageMessages)) return;
   if (config.automodEnabled && config.blockedWords.some(word => word && message.content.toLowerCase().includes(word))) {
     await message.delete().catch(() => {});

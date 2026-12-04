@@ -108,22 +108,39 @@ app.get("/api/auth/callback", async (req, res) => {
 });
 app.post("/api/auth/logout", (_req, res) => { clearCookie(res, COOKIE_NAME); res.json({ ok: true }); });
 app.get("/api/me", requireSession, (req, res) => res.json({ user: req.session.user }));
-app.get("/api/guilds", requireSession, (req, res) => {
-  const botIds = getBotGuildIds();
-  const guilds = req.session.guilds.filter(guild => botIds.has(guild.id)).map(guild => ({ ...guild, config: getGuildConfig(guild.id) }));
-  res.json({ guilds });
+app.get("/api/guilds", requireSession, async (req, res) => {
+  try {
+    const botIds = getBotGuildIds();
+    const guilds = await Promise.all(req.session.guilds
+      .filter(guild => botIds.has(guild.id))
+      .map(async guild => ({ ...guild, config: await getGuildConfig(guild.id) })));
+    res.json({ guilds });
+  } catch (error) {
+    console.error("Could not load guild settings:", error);
+    res.status(503).json({ error: "The settings database is unavailable." });
+  }
 });
-app.get("/api/guilds/:guildId/config", requireSession, (req, res) => {
+app.get("/api/guilds/:guildId/config", requireSession, async (req, res) => {
   if (!req.session.guilds.some(guild => guild.id === req.params.guildId) || !getBotGuildIds().has(req.params.guildId)) return res.sendStatus(403);
-  res.json({ config: getGuildConfig(req.params.guildId) });
+  try {
+    res.json({ config: await getGuildConfig(req.params.guildId) });
+  } catch (error) {
+    console.error("Could not load server config:", error);
+    res.status(503).json({ error: "The settings database is unavailable." });
+  }
 });
-app.put("/api/guilds/:guildId/config", requireSession, (req, res) => {
+app.put("/api/guilds/:guildId/config", requireSession, async (req, res) => {
   if (!req.session.guilds.some(guild => guild.id === req.params.guildId) || !getBotGuildIds().has(req.params.guildId)) return res.sendStatus(403);
   const input = req.body || {};
-  const config = saveGuildConfig(req.params.guildId, {
-    welcomeEnabled: input.welcomeEnabled, welcomeChannelId: input.welcomeChannelId,
-    logChannelId: input.logChannelId, automodEnabled: input.automodEnabled, blockedWords: input.blockedWords
-  });
-  res.json({ config });
+  try {
+    const config = await saveGuildConfig(req.params.guildId, {
+      welcomeEnabled: input.welcomeEnabled, welcomeChannelId: input.welcomeChannelId,
+      logChannelId: input.logChannelId, automodEnabled: input.automodEnabled, blockedWords: input.blockedWords
+    });
+    res.json({ config });
+  } catch (error) {
+    console.error("Could not save server config:", error);
+    res.status(503).json({ error: "The settings database is unavailable." });
+  }
 });
 export default app;
