@@ -114,5 +114,5 @@ client.on(Events.InteractionCreate, async interaction => {
 
 setBotGuildProvider(() => new Set(client.guilds.cache.keys()));
 const port = Number(process.env.PORT || 3000);
-api.listen(port, () => console.log(`Dashboard API listening on port ${port}`));
+api.listen(port, "0.0.0.0", () => console.log(`Dashboard API listening on port ${port}`));
 client.login(process.env.DISCORD_TOKEN).catch(error => { console.error("Discord login failed:", error); process.exit(1); });
